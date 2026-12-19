@@ -23,7 +23,10 @@ export function getTeamLogoUrl(code: string): string | null {
   return `${base.replace(/\/+$/, '')}/${encodeURIComponent(code)}.svg`
 }
 
-export type FixtureErrorKind = 'config' | 'network' | 'http' | 'parse'
+export type FixtureErrorKind = 'config' | 'network' | 'timeout' | 'http' | 'parse'
+
+/** A request that has not answered by now is treated as failed. */
+export const FIXTURE_TIMEOUT_MS = 15_000
 
 /** A failure with a message that is safe to show to the user. */
 export class FixtureApiError extends Error {
@@ -62,6 +65,34 @@ function isRawFixture(value: unknown): value is RawFixture {
   return isRecord(value) && Array.isArray(value.phases)
 }
 
+/**
+ * Derives a signal that aborts when the caller's signal does *or* when the
+ * time limit passes. Without it, a connection that never answers would
+ * leave the UI on its loading skeleton indefinitely.
+ */
+function withTimeout(signal: AbortSignal | undefined, ms: number) {
+  const controller = new AbortController()
+  let timedOut = false
+
+  const timer = setTimeout(() => {
+    timedOut = true
+    controller.abort()
+  }, ms)
+  const forwardAbort = () => controller.abort()
+
+  if (signal?.aborted) forwardAbort()
+  else signal?.addEventListener('abort', forwardAbort, { once: true })
+
+  return {
+    signal: controller.signal,
+    didTimeOut: () => timedOut,
+    dispose: () => {
+      clearTimeout(timer)
+      signal?.removeEventListener('abort', forwardAbort)
+    },
+  }
+}
+
 export async function fetchFixture(signal?: AbortSignal): Promise<RawFixture> {
   const url = getFixtureApiUrl()
   if (!url) {
@@ -71,34 +102,46 @@ export async function fetchFixture(signal?: AbortSignal): Promise<RawFixture> {
     )
   }
 
-  let response: Response
+  const request = withTimeout(signal, FIXTURE_TIMEOUT_MS)
+  let payload: unknown
+
   try {
-    response = await fetch(url, { signal, headers: { Accept: 'application/json' } })
+    const response = await fetch(url, {
+      signal: request.signal,
+      headers: { Accept: 'application/json' },
+    })
+
+    if (!response.ok) {
+      throw new FixtureApiError(
+        'http',
+        `The fixture service responded with an error (HTTP ${response.status}).`,
+        { status: response.status },
+      )
+    }
+
+    // The body is still streaming here, so it stays under the same time limit.
+    payload = await response.json()
   } catch (cause) {
-    // Let TanStack Query see cancellations as cancellations, not failures.
+    if (cause instanceof FixtureApiError) throw cause
+    // Let TanStack Query see a cancellation as a cancellation, not a failure.
     if (signal?.aborted) throw cause
+    if (request.didTimeOut()) {
+      throw new FixtureApiError('timeout', 'The fixture service took too long to respond.', {
+        cause,
+      })
+    }
+    if (cause instanceof SyntaxError) {
+      throw new FixtureApiError('parse', 'The fixture service returned an unreadable response.', {
+        cause,
+      })
+    }
     throw new FixtureApiError(
       'network',
       'We couldn’t reach the fixture service. Check your connection and try again.',
       { cause },
     )
-  }
-
-  if (!response.ok) {
-    throw new FixtureApiError(
-      'http',
-      `The fixture service responded with an error (HTTP ${response.status}).`,
-      { status: response.status },
-    )
-  }
-
-  let payload: unknown
-  try {
-    payload = await response.json()
-  } catch (cause) {
-    throw new FixtureApiError('parse', 'The fixture service returned an unreadable response.', {
-      cause,
-    })
+  } finally {
+    request.dispose()
   }
 
   if (!isRawFixture(payload)) {

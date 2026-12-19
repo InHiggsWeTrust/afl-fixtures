@@ -187,6 +187,16 @@ export function describeResult(match: FixtureMatch): string | null {
   return `${victor.team.name} defeated ${loser.team.name} by ${pluralize(margin, 'point')}`
 }
 
+/** Compact visual result, e.g. `Richmond by 33` or `Draw`. */
+export function formatMargin(match: FixtureMatch): string | null {
+  const { home, away, winner } = match
+  if (!winner || !home.score || !away.score) return null
+  if (winner === 'draw') return 'Draw'
+
+  const victor = winner === 'home' ? home : away
+  return `${victor.team.name} by ${Math.abs(home.score.points - away.score.points)}`
+}
+
 /* -------------------------------------------------------------------------- */
 /* Ordering and grouping                                                      */
 /* -------------------------------------------------------------------------- */
