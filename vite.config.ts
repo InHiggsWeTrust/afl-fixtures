@@ -12,12 +12,11 @@ export default defineConfig({
     css: false,
     restoreMocks: true,
     unstubEnvs: true,
+    unstubGlobals: true,
     // Hermetic placeholders: tests never read real endpoints from a local .env file.
     env: {
       VITE_FIXTURE_API_URL: 'https://fixture.test/api/fixture',
       VITE_TEAM_LOGO_BASE_URL: 'https://logos.test/logos',
     },
-    // Removed once the suite lands, so an empty run can never pass silently.
-    passWithNoTests: true,
   },
 })

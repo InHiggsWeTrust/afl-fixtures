@@ -4,4 +4,6 @@ import { afterEach } from 'vitest'
 
 afterEach(() => {
   cleanup()
+  // Filters live in the query string; start every test from a clean URL.
+  window.history.replaceState(null, '', '/')
 })

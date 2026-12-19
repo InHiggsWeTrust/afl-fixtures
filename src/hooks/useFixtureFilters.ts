@@ -147,8 +147,8 @@ export function useFixtureFilters(fixture: NormalizedFixture | undefined): UseFi
   )
 
   // Once the fixture is known, tidy the address bar: drop values that did not
-  // resolve and normalise the ones that did. Never before load, or a valid
-  // deep link would be wiped while its data is still in flight.
+  // resolve and normalise the ones that did. Until then there is nothing to
+  // validate against, so the URL is left exactly as the visitor supplied it.
   useEffect(() => {
     if (!fixture) return
     writeSearch(buildSearch(window.location.search, filters))
