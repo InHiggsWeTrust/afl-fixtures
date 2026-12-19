@@ -1,10 +1,11 @@
 import { render, screen } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import userEvent from '@testing-library/user-event'
+import { describe, expect, it, vi } from 'vitest'
 import { Header } from './Header'
 
 describe('Header', () => {
   it('shows the competition name and season', () => {
-    render(<Header competitionName="AFL Premiership Season 2019" seasonId={2019} />)
+    render(<Header competitionName="AFL Premiership Season 2019" seasonId={2019} isDemo={false} onToggleDemo={vi.fn()} />)
 
     expect(
       screen.getByRole('heading', { level: 1, name: 'AFL Premiership Season 2019' }),
@@ -12,30 +13,30 @@ describe('Header', () => {
     expect(screen.getByText(/Season 2019/, { selector: 'p' })).toBeInTheDocument()
   })
 
-  it('shows the season totals as labelled values', () => {
-    render(
-      <Header
-        competitionName="AFL Premiership Season 2019"
-        stats={[
-          { label: 'Matches', value: 207 },
-          { label: 'Rounds', value: 27 },
-        ]}
-      />,
-    )
+  it('offers the demo button instead of season totals', async () => {
+    const onToggleDemo = vi.fn()
+    render(<Header competitionName="AFL Premiership Season 2019" isDemo={false} onToggleDemo={onToggleDemo} />)
 
-    expect(screen.getByText('Matches').tagName).toBe('DT')
-    expect(screen.getByText('207').tagName).toBe('DD')
-    expect(screen.getByText('27')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'View Demo Fixtures' }))
+    expect(onToggleDemo).toHaveBeenCalledOnce()
+    expect(screen.queryByRole('term')).not.toBeInTheDocument()
+  })
+
+  it('labels demo fixtures and offers a return to real fixtures', () => {
+    render(<Header isDemo onToggleDemo={vi.fn()} />)
+
+    expect(screen.getByText(/Demo mode: fictional fixtures/)).toHaveTextContent('not an official AFL schedule')
+    expect(screen.getByRole('button', { name: 'View Real Fixtures' })).toBeInTheDocument()
   })
 
   it('keeps a page heading while the fixture is loading', () => {
-    render(<Header isLoading />)
+    render(<Header isLoading isDemo={false} onToggleDemo={vi.fn()} />)
 
     expect(screen.getByRole('heading', { level: 1, name: 'Loading fixtures' })).toBeInTheDocument()
   })
 
   it('falls back to a generic title when there is no data', () => {
-    render(<Header />)
+    render(<Header isDemo={false} onToggleDemo={vi.fn()} />)
 
     expect(screen.getByRole('heading', { level: 1, name: 'AFL Fixtures' })).toBeInTheDocument()
     expect(screen.queryByRole('term')).not.toBeInTheDocument()

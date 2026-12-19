@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import App from './App'
@@ -34,6 +34,76 @@ async function chooseOption(user: ReturnType<typeof userEvent.setup>, select: Re
 }
 
 describe('App', () => {
+  describe('demo mode', () => {
+    it('opens a separate fictional season without fetching the fixture API', async () => {
+      const fetchMock = stubFixtureApi()
+      await renderApp('/?demo=1&round=R01&team=CARL&venue=MCG')
+
+      expect(screen.getByText(/Demo mode: fictional fixtures/)).toBeInTheDocument()
+      expect(screen.getByText(/not an official AFL schedule/)).toBeInTheDocument()
+      expect(screen.getByRole('heading', { level: 1, name: 'Hypothetical AFL Fixtures' })).toBeInTheDocument()
+      expect(cardNames()).toEqual(['Carlton v Richmond'])
+      expect(matchCount()).toBe('Showing 1 of 8 matches')
+      expect(screen.getByText('Scheduled')).toBeInTheDocument()
+      expect(screen.getByText('vs')).toBeInTheDocument()
+      expect(screen.queryByText('Full time')).not.toBeInTheDocument()
+      expect(within(cards()[0]!).getByText('Carlton')).toHaveAttribute('data-emphasis', 'neutral')
+      expect(within(cards()[0]!).getByText('Richmond')).toHaveAttribute('data-emphasis', 'neutral')
+      expect(fetchMock).not.toHaveBeenCalled()
+    })
+
+    it('switches modes, clears filters and preserves unrelated parameters and the hash', async () => {
+      const fetchMock = stubFixtureApi()
+      const user = await renderApp('/?round=R12&team=CARL&utm_source=test#fixture')
+      await screen.findAllByRole('article')
+      expect(cards()).toHaveLength(1)
+
+      await user.click(screen.getByRole('button', { name: 'View Demo Fixtures' }))
+      expect(screen.getByText(/Demo mode: fictional fixtures/)).toBeInTheDocument()
+      expect(cards()).toHaveLength(8)
+      expect(window.location.search).toBe('?utm_source=test&demo=1')
+      expect(window.location.hash).toBe('#fixture')
+      expect(fetchMock).toHaveBeenCalledOnce()
+
+      await user.click(screen.getByRole('radio', { name: 'Round 2' }))
+      await chooseOption(user, /Team/, 'Carlton')
+      await chooseOption(user, /Venue/, 'MCG')
+      expect(cardNames()).toEqual(['Carlton v Geelong Cats'])
+      expect(window.location.search).toBe('?utm_source=test&demo=1&round=R02&team=CARL&venue=MCG')
+
+      await user.click(screen.getByRole('button', { name: 'View Real Fixtures' }))
+      expect(await screen.findByRole('heading', { level: 1, name: 'AFL Premiership Season 2019' })).toBeInTheDocument()
+      expect(cards()).toHaveLength(8)
+      expect(window.location.search).toBe('?utm_source=test')
+      expect(window.location.hash).toBe('#fixture')
+    })
+
+    it('restores mode and filters on browser navigation', async () => {
+      stubFixtureApi()
+      await renderApp()
+      await screen.findAllByRole('article')
+
+      act(() => {
+        window.history.pushState(null, '', '/?demo=1&round=R02')
+        window.dispatchEvent(new PopStateEvent('popstate'))
+      })
+      expect(screen.getByText(/Demo mode: fictional fixtures/)).toBeInTheDocument()
+      expect(cards()).toHaveLength(4)
+      expect(screen.getByRole('radio', { name: 'Round 2' })).toBeChecked()
+    })
+
+    it('offers the demo when the fixture API fails', async () => {
+      stubFixtureApi(async () => new Response(null, { status: 404 }))
+      const user = await renderApp()
+      await screen.findByRole('heading', { name: 'We couldn’t load the fixture' })
+
+      await user.click(screen.getByRole('button', { name: 'View Demo Fixtures' }))
+      expect(screen.getByText(/Demo mode: fictional fixtures/)).toBeInTheDocument()
+      expect(cards()).toHaveLength(8)
+      expect(screen.queryByRole('heading', { name: 'We couldn’t load the fixture' })).not.toBeInTheDocument()
+    })
+  })
+
   describe('loading the fixture', () => {
     it('shows skeletons, then the season', async () => {
       stubFixtureApi()
@@ -49,15 +119,14 @@ describe('App', () => {
       expect(matchCount()).toBe('Showing 8 of 8 matches · 3 on a bye')
     })
 
-    it('shows the season totals in the header and sets the document title', async () => {
+    it('shows the demo button in the header and sets the document title', async () => {
       stubFixtureApi()
       await renderApp()
       await screen.findAllByRole('article')
 
       const header = within(screen.getByRole('banner'))
-      expect(header.getByText('Matches').nextElementSibling).toHaveTextContent('8')
-      expect(header.getByText('Rounds').nextElementSibling).toHaveTextContent('5')
-      expect(header.getByText('Teams').nextElementSibling).toHaveTextContent('14')
+      expect(header.getByRole('button', { name: 'View Demo Fixtures' })).toBeInTheDocument()
+      expect(header.queryByRole('term')).not.toBeInTheDocument()
       await waitFor(() =>
         expect(document.title).toBe('AFL Premiership Season 2019 · Fixtures & Results'),
       )

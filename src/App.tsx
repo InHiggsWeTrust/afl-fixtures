@@ -3,23 +3,19 @@ import { FilterBar } from './components/fixture/FilterBar'
 import { MatchList } from './components/fixture/MatchList'
 import { RoundSelector } from './components/fixture/RoundSelector'
 import { Header } from './components/layout/Header'
+import { createDemoFixture } from './data/demoFixture'
 import { useFixture } from './hooks/useFixture'
 import { useFixtureFilters } from './hooks/useFixtureFilters'
+import { useFixtureMode } from './hooks/useFixtureMode'
 
 export default function App() {
-  const { data: fixture, error, isPending, isFetching, refetch } = useFixture()
+  const { isDemo, setDemo } = useFixtureMode()
+  const { data: apiFixture, error, isPending, isFetching, refetch } = useFixture(!isDemo)
+  const demoFixture = useMemo(() => createDemoFixture(), [])
+  const fixture = isDemo ? demoFixture : apiFixture
+  const isLoading = !isDemo && isPending
   const { filters, setFilter, resetFilters, hasActiveFilters, matches, byes } =
     useFixtureFilters(fixture)
-
-  const stats = useMemo(
-    () =>
-      fixture && [
-        { label: 'Matches', value: fixture.matches.length },
-        { label: 'Rounds', value: fixture.rounds.length },
-        { label: 'Teams', value: fixture.teams.length },
-      ],
-    [fixture],
-  )
 
   // Marks the top of the sticky round bar. A filter change can shrink the list
   // dramatically; if the reader was deep in it, bring them back to the start
@@ -48,8 +44,9 @@ export default function App() {
       <Header
         competitionName={fixture?.competitionName}
         seasonId={fixture?.seasonId}
-        stats={stats}
-        isLoading={isPending}
+        isLoading={isLoading}
+        isDemo={isDemo}
+        onToggleDemo={() => setDemo(!isDemo)}
       />
 
       <div ref={topRef} />
@@ -57,7 +54,7 @@ export default function App() {
         rounds={fixture?.rounds ?? []}
         value={filters.round}
         onChange={(code) => setFilter('round', code)}
-        isLoading={isPending}
+        isLoading={isLoading}
       />
 
       <main id="fixture" tabIndex={-1} className="mx-auto w-full max-w-5xl flex-1 px-4 pb-16 outline-none">
@@ -78,7 +75,7 @@ export default function App() {
         <MatchList
           matches={matches}
           byes={byes}
-          isLoading={isPending}
+          isLoading={isLoading}
           // With cached data on screen, a failed background refresh is not worth replacing it for.
           error={fixture ? null : error}
           isRetrying={isFetching}

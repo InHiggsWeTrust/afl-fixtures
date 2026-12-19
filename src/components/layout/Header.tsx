@@ -1,22 +1,18 @@
+import { Button } from '../ui/Button'
 import { Skeleton } from '../ui/Skeleton'
-
-interface HeaderStat {
-  label: string
-  value: number
-}
 
 interface HeaderProps {
   /** Undefined while the fixture is loading. */
   competitionName?: string
   seasonId?: number
-  /** Season totals, e.g. matches, rounds and teams. */
-  stats?: readonly HeaderStat[]
   isLoading?: boolean
+  isDemo: boolean
+  onToggleDemo: () => void
 }
 
 const FALLBACK_TITLE = 'AFL Fixtures'
 
-export function Header({ competitionName, seasonId, stats = [], isLoading = false }: HeaderProps) {
+export function Header({ competitionName, seasonId, isLoading = false, isDemo, onToggleDemo }: HeaderProps) {
   return (
     <header className="bg-linear-to-br from-afl-navy to-afl-navy-deep text-white">
       <div className="mx-auto flex max-w-5xl flex-col gap-5 px-4 pt-6 pb-5 md:flex-row md:items-end md:justify-between md:pt-8 md:pb-7">
@@ -34,21 +30,16 @@ export function Header({ competitionName, seasonId, stats = [], isLoading = fals
               {competitionName ?? FALLBACK_TITLE}
             </h1>
           )}
+          {isDemo && (
+            <p className="mt-2 text-sm text-white">
+              Demo mode: fictional fixtures. These matchups and dates are not an official AFL schedule.
+            </p>
+          )}
         </div>
 
-        {stats.length > 0 && (
-          <dl className="flex shrink-0 gap-6 md:gap-8">
-            {stats.map((stat) => (
-              // Value first visually; label first in the DOM for assistive tech.
-              <div key={stat.label} className="flex flex-col-reverse">
-                <dt className="text-[11px] font-semibold tracking-wider text-white/70 uppercase">
-                  {stat.label}
-                </dt>
-                <dd className="text-2xl leading-7 font-bold tabular-nums">{stat.value}</dd>
-              </div>
-            ))}
-          </dl>
-        )}
+        <Button onClick={onToggleDemo} className="self-start shrink-0 focus-visible:outline-white">
+          {isDemo ? 'View Real Fixtures' : 'View Demo Fixtures'}
+        </Button>
       </div>
       <div aria-hidden="true" className="h-1 bg-afl-red" />
     </header>

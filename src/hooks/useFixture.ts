@@ -14,10 +14,11 @@ const MAX_RETRIES = 2
  * cached data and this module-level function reference, so normalization
  * runs once per successful fetch, not once per render or per subscriber.
  */
-export function useFixture() {
+export function useFixture(enabled = true) {
   return useQuery({
     queryKey: fixtureQueryKey,
     queryFn: ({ signal }) => fetchFixture(signal),
+    enabled,
     select: normalizeFixture,
     staleTime: 5 * 60 * 1000,
     retry: (failureCount, error) =>

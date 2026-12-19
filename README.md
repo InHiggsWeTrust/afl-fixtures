@@ -51,6 +51,8 @@ dropdowns, is written from scratch with full keyboard and screen-reader support.
   at the same size, so the layout never shifts.
 - URL values are validated against the data: `?round=R99` is ignored rather
   than producing a blank page, and `?team=adel` resolves to `ADEL`.
+- An opt-in demo season shows hypothetical future matches with no scores or
+  winners, separately from the API-backed 2019 results.
 
 ## Getting started
 
@@ -81,6 +83,21 @@ their squad-code badge.
 
 Restart the dev server after changing `.env.local`; Vite reads it at startup.
 
+### Demo mode
+
+Choose **View Demo Fixtures** or open the app with `?demo=1`. The two demo
+rounds are fictional and are not an official AFL schedule. Their dates use
+July of the next calendar year, calculated when the app loads; consequently a
+shared demo URL can show different dates after the year changes. Filters and
+the demo flag are shareable in the URL. Switching modes clears round, team and
+venue filters while preserving unrelated URL parameters; filter changes and
+mode switches replace the current history entry.
+
+The demo works without the fixture API and does not modify or mix with its
+data. Team logos still use the configured logo base, with the usual fallback.
+The scheduled status is a stand-in, not a verified live API status. Matches
+do not automatically acquire scores or change status when their dates pass.
+
 ## Scripts
 
 | Command              | What it does                                               |
@@ -99,6 +116,8 @@ Restart the dev server after changing `.env.local`; Vite reads it at startup.
 src/
 ├── api/
 │   └── fixture.ts              # Fetch client, typed errors, timeout, logo URL helper
+├── data/
+│   └── demoFixture.ts          # Separate, fictional future season
 ├── components/
 │   ├── ui/                     # Generic, domain-free primitives
 │   │   ├── Badge.tsx
@@ -117,7 +136,9 @@ src/
 │       └── TeamLogo.tsx
 ├── hooks/
 │   ├── useFixture.ts           # TanStack Query hook; normalizes in `select`
-│   └── useFixtureFilters.ts    # URL-synced filter state + memoized filtering
+│   ├── useFixtureFilters.ts    # URL-synced filter state + memoized filtering
+│   ├── useFixtureMode.ts       # Opt-in demo mode
+│   └── useSearch.ts            # Shared URL state store
 ├── types/
 │   └── fixture.ts              # Raw API contract and the normalized model
 ├── utils/

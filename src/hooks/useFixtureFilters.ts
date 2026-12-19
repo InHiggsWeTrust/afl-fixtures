@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useMemo, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useMemo } from 'react'
 import type {
   FilteredFixture,
   FixtureFilters,
   NormalizedFixture,
 } from '../types/fixture'
 import { NO_FILTERS, filterFixture } from '../utils/filterFixture'
+import { useSearch, writeSearch } from './useSearch'
 
 export type FilterKey = keyof FixtureFilters
 
@@ -76,43 +77,6 @@ export function sanitizeFilters(
 }
 
 /* -------------------------------------------------------------------------- */
-/* A tiny external store over `location.search`                               */
-/* -------------------------------------------------------------------------- */
-
-const listeners = new Set<() => void>()
-
-function subscribe(listener: () => void): () => void {
-  listeners.add(listener)
-  // Back/forward navigation changes the URL without going through us.
-  window.addEventListener('popstate', listener)
-  return () => {
-    listeners.delete(listener)
-    window.removeEventListener('popstate', listener)
-  }
-}
-
-function getSearch(): string {
-  return window.location.search
-}
-
-function getServerSearch(): string {
-  return ''
-}
-
-/**
- * `replaceState`, not `pushState`: filters are view state rather than
- * navigation, so tapping through 27 round pills should not leave 27 entries
- * for the Back button to wade through. The URL is still always shareable.
- */
-function writeSearch(search: string): void {
-  if (search === window.location.search) return
-  const { pathname, hash } = window.location
-  window.history.replaceState(window.history.state, '', `${pathname}${search}${hash}`)
-  // History updates fire no event of their own, so notify subscribers.
-  listeners.forEach((listener) => listener())
-}
-
-/* -------------------------------------------------------------------------- */
 /* Hook                                                                       */
 /* -------------------------------------------------------------------------- */
 
@@ -132,7 +96,7 @@ export interface UseFixtureFiltersResult extends FilteredFixture {
  * therefore shareable, survive a refresh, and follow Back/Forward.
  */
 export function useFixtureFilters(fixture: NormalizedFixture | undefined): UseFixtureFiltersResult {
-  const search = useSyncExternalStore(subscribe, getSearch, getServerSearch)
+  const search = useSearch()
 
   const requested = useMemo(() => parseFilters(search), [search])
   const { round, team, venue } = fixture ? sanitizeFilters(requested, fixture) : requested
