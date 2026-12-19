@@ -5,11 +5,31 @@ date-grouped list, filterable by round, team and venue, with the filters kept
 in the URL so any view can be shared or refreshed.
 
 Built with Vite, React 19, TypeScript (strict), Tailwind CSS v4 and TanStack
-Query. There is no component library: every UI primitive, including the
-dropdowns, is written from scratch with full keyboard and screen-reader support.
+Query. There is no component library: UI primitives, including the dropdowns,
+are built from scratch with keyboard support and accessible semantics.
+
+## Reviewer quick start
+
+Requires Node.js `^20.19.0` or `>=22.12.0` and npm.
+
+```bash
+npm ci
+cp .env.example .env.local
+# Add the supplied fixture URL and optional logo base URL to .env.local.
+npm run dev
+```
+
+Open the local URL printed by Vite. Try Round 12 to see byes, combine the team
+and venue filters, or choose **View Demo Fixtures** for a separate fictional
+season of upcoming unscored matches. Demo mode works without configuring the
+fixture endpoint.
+
+Run `npm run lint`, `npm test` and `npm run build` to check the submission.
+CI is configured to run the same checks on pushes and pull requests using Node 24.
 
 ## Contents
 
+- [Reviewer quick start](#reviewer-quick-start)
 - [Features](#features)
 - [Getting started](#getting-started)
 - [Scripts](#scripts)
@@ -246,7 +266,8 @@ step with it.
   so Back and Forward work.
 - Writes use `history.replaceState`. Filters are view state rather than
   navigation: tapping through 27 round pills should not leave 27 entries for
-  the Back button. Switching to `pushState` is a one-line change.
+  the Back button. Back returns to the previous history entry rather than
+  undoing individual filter changes.
 - Values from the URL are validated against the loaded fixture. Unknown values
   are dropped and the address bar is tidied; lookups are case-insensitive and
   accept the short round form (`r3` resolves to `R03`). Nothing is rewritten
@@ -394,17 +415,19 @@ were performed manually during development; they are not automated in the repo.
   matches and the in-progress state are implemented and tested, but against
   stand-in status codes; I have not seen what the real API sends for a
   scheduled or live match.
-- **Browser coverage.** The UI was checked by hand in Chromium at phone
-  (390px) and desktop (1100 to 1280px) widths. It has not been tested on a
-  real iOS or Android device, in Safari or Firefox, or with a screen reader.
+- **Browser coverage.** The UI was checked in Chromium at phone (390px) and
+  desktop (1100 to 1280px) widths, including keyboard navigation through
+  rounds, filters, empty-state reset and demo mode. It has not been tested on
+  a real iOS or Android device, in Safari or Firefox, or with a screen reader.
   The accessibility claims above rest on the ARIA patterns and the role-based
   tests, not on an assistive-technology audit.
 - **No list virtualisation.** "All Rounds" renders all 207 cards. That is
   fine at this size (logos are lazy-loaded), but would need windowing for a
   much longer list, which in turn complicates sticky headings and
   find-in-page.
-- **`replaceState`, not `pushState`.** Back leaves the app rather than undoing
-  the last filter. See [URL-synced filters](#4-url-synced-filters).
+- **`replaceState`, not `pushState`.** Back returns to the previous history
+  entry rather than undoing the last filter. See
+  [URL-synced filters](#4-url-synced-filters).
 - **Venue time only.** There is no "show in my time zone" option.
 - **Zone abbreviations come from the browser.** Australian zones have familiar
   ones (AEDT, AWST); Shanghai renders as `GMT+8`, because ICU has no agreed
@@ -429,7 +452,7 @@ were performed manually during development; they are not automated in the repo.
   state on cards.
 - Playwright end-to-end tests across real browsers, plus automated `axe`
   checks and a screen-reader pass.
-- CI (lint, type-check, test, build on every push) and a deployed preview.
+- A deployed preview, if publishing the configured endpoint is appropriate.
 - Schema validation of the API response, with reporting.
 - Dark mode. The tokens are already centralised in `@theme`, so this is
   mostly a second palette.
