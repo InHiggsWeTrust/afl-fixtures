@@ -36,7 +36,7 @@ function Pill({ label, accessibleName, checked, isFinals = false, onSelect }: Pi
       className={cn(
         'h-10 min-w-11 shrink-0 cursor-pointer rounded-full px-3.5 text-sm font-semibold whitespace-nowrap tabular-nums transition-colors motion-reduce:transition-none',
         checked && (isFinals ? 'bg-afl-red text-white shadow-card' : 'bg-afl-blue text-white shadow-card'),
-        !checked && (isFinals ? 'text-afl-red hover:bg-afl-red-tint' : 'text-ink hover:bg-afl-blue-tint'),
+        !checked && (isFinals ? 'text-afl-red hover:bg-afl-red-tint hover:text-afl-navy' : 'text-ink hover:bg-afl-blue-tint'),
       )}
     >
       {label}

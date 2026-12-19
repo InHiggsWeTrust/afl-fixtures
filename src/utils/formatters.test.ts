@@ -76,6 +76,12 @@ describe('formatKickoff', () => {
     ['Australia/Darwin', '2019-06-01T09:40:00.000Z', '7:10 pm', 'ACST'], // half-hour offset
     ['Australia/Adelaide', '2019-03-23T05:35:00.000Z', '4:05 pm', 'ACDT'],
     ['Australia/Brisbane', '2019-03-23T09:25:00.000Z', '7:25 pm', 'AEST'], // no DST in March
+    ['Australia/Sydney', '2019-03-21T08:25:00.000Z', '7:25 pm', 'AEDT'],
+    ['Australia/Sydney', '2019-06-07T09:50:00.000Z', '7:50 pm', 'AEST'],
+    ['Australia/Hobart', '2019-03-21T08:25:00.000Z', '7:25 pm', 'AEDT'],
+    ['Australia/Hobart', '2019-06-07T09:50:00.000Z', '7:50 pm', 'AEST'],
+    ['Australia/Canberra', '2019-03-21T08:25:00.000Z', '7:25 pm', 'AEDT'],
+    ['Australia/Canberra', '2019-06-07T09:50:00.000Z', '7:50 pm', 'AEST'],
   ])('renders %s kickoffs in venue-local time', (timeZone, utc, time, zone) => {
     expect(formatKickoff(utc, timeZone)).toEqual({ time, zone })
   })

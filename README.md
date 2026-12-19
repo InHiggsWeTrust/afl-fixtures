@@ -273,11 +273,9 @@ shown beside it so that is never ambiguous.
   caught, and the card falls back to the venue-local date and time strings the
   API also provides.
 
-During development this was checked against the live payload: for all 207
-matches, the date and time derived from the UTC instant and zone equal the
-local values the API reports, across all nine zones in the feed, including
-`Asia/Shanghai` and Darwin's half-hour offset. That was a one-off check; the
-committed tests cover six of those zones (see [Testing](#testing)).
+During development, venue-local times were manually checked against the live
+payload. The committed tests cover all nine zones observed in that feed (see
+[Testing](#testing)).
 
 ### 7. One DOM for both card layouts
 
@@ -332,10 +330,8 @@ Tests never touch the real endpoints: Vitest is given placeholder values
 - Scores are also given in words for screen readers ("14 goals, 13 behinds,
   97 points"), and the result is stated as a sentence, since bold and muted
   text are purely visual.
-- Text colours were measured against WCAG AA (4.5:1). The finals badge is
-  white on red (4.9:1) because red text on a red tint measured 4.3:1 and
-  fails. One known miss is listed under
-  [limitations](#trade-offs-and-known-limitations).
+- The finals badge is white on red (4.9:1). Unselected finals pills use navy
+  text on a red tint on hover to maintain text contrast.
 - Animations respect `prefers-reduced-motion`.
 - Touch targets: selects and primary buttons are 44px tall and round pills
   40px. The secondary filter chips and their reset button are 32px, above the
@@ -347,15 +343,15 @@ Tests never touch the real endpoints: Vitest is given placeholder values
 npm test
 ```
 
-245 tests across 14 files, using Vitest, React Testing Library and
-`user-event`. Tests query by role and accessible name wherever possible, so
-they double as a check on the accessibility tree.
+Tests use Vitest, React Testing Library and `user-event`. They query by role
+and accessible name wherever possible, so they double as a check on the
+accessibility tree.
 
 | Area             | What is covered                                                                                                  |
 | ---------------- | ---------------------------------------------------------------------------------------------------------------- |
 | Normalization    | Flattening and ordering, BYE separation, finals types, venue-zone date keys, malformed and partial payloads.      |
 | Filtering        | Round, team (home or away, plus byes) and venue; alone, combined, and combinations that match nothing.            |
-| Formatters       | Kickoff times in six venue zones, date headings, scorelines, winners, margins, grouping and fallbacks.            |
+| Formatters       | Kickoff times in all nine feed zones, date headings, scorelines, winners, margins, grouping and fallbacks.        |
 | URL sync         | Parsing, serialising, validation, deep links, `popstate`, preserved params, no extra history entries.             |
 | API client       | Config, HTTP, network, parse and timeout errors; cancellation; logo URL building.                                 |
 | Components       | `MatchCard` winner, finals and unscored rendering; `TeamLogo` fallback; `MatchList` loading, error, empty states. |
@@ -366,17 +362,9 @@ The sample season in [`src/test/fixtures.ts`](./src/test/fixtures.ts) uses
 real 2019 results, ids, venues and zones, trimmed to the rounds needed to
 reach every code path.
 
-Two checks beyond "the suite is green":
-
-- **Time-zone independence.** The suite passes whatever zone the machine is
-  in. To confirm, run it under another one, for example
-  `TZ=America/Los_Angeles npm test` or `TZ=Asia/Tokyo npm test`.
-- **The tests can fail.** During development, 18 deliberate bugs were
-  introduced one at a time (team filter matching only the home side, time
-  zone ignored, winner inverted, logo fallback removed, and so on) to confirm
-  the suite catches them. It caught 17 at first; the test behind the one that
-  slipped through was tightened, and all 18 are now caught. This was a manual
-  exercise, not an automated mutation-testing step in the repo.
+To check time-zone independence, run the suite under another zone, for example
+`TZ=America/Los_Angeles npm test` or `TZ=Asia/Tokyo npm test`. Mutation checks
+were performed manually during development; they are not automated in the repo.
 
 ## Trade-offs and known limitations
 
@@ -390,9 +378,6 @@ Two checks beyond "the suite is green":
   real iOS or Android device, in Safari or Firefox, or with a screen reader.
   The accessibility claims above rest on the ARIA patterns and the role-based
   tests, not on an assistive-technology audit.
-- **One contrast miss.** An unselected finals pill is red on white (4.9:1),
-  but on hover its background becomes a red tint and the pair drops to 4.3:1,
-  just under AA for text of that size.
 - **No list virtualisation.** "All Rounds" renders all 207 cards. That is
   fine at this size (logos are lazy-loaded), but would need windowing for a
   much longer list, which in turn complicates sticky headings and
